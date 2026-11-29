@@ -1186,7 +1186,7 @@ export default function OrganizationProfileFullPage({
             <button
               type="submit"
               disabled={savingEdit}
-              className="px-3.5 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-teal-600 to-blue-600 rounded-lg disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="btn-primary px-3.5 py-1.5 text-xs font-semibold rounded-lg disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               {savingEdit ? (
                 <>

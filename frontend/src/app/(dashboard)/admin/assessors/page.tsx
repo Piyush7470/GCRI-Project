@@ -711,7 +711,7 @@ export default function AdminAssessorsPage() {
                 setDirectAddError(null);
                 setDirectAddModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-700 hover:to-blue-700 text-white font-semibold text-xs rounded-lg shadow-xs transition"
+              className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg shadow-xs transition"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>Add Assessor</span>
@@ -1024,7 +1024,7 @@ export default function AdminAssessorsPage() {
                           setCopiedInvite(true);
                           setTimeout(() => setCopiedInvite(false), 3000);
                         }}
-                        className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 transition"
+                        className="px-3 py-2 btn-primary text-white rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 transition"
                       >
                         {copiedInvite ? (
                           <>
@@ -1137,7 +1137,7 @@ export default function AdminAssessorsPage() {
                     <button
                       type="submit"
                       disabled={inviteLoading}
-                      className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition flex items-center gap-1.5"
+                      className="px-3.5 py-1.5 btn-primary disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition flex items-center gap-1.5"
                     >
                       {inviteLoading ? (
                         <>
@@ -1275,7 +1275,7 @@ export default function AdminAssessorsPage() {
                 <button
                   type="submit"
                   disabled={directAddLoading}
-                  className="px-3.5 py-1.5 bg-[#0c162c] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition flex items-center gap-1.5"
+                  className="btn-primary px-3.5 py-1.5 disabled:opacity-50 text-xs font-semibold rounded-lg shadow-xs transition flex items-center gap-1.5"
                 >
                   {directAddLoading ? (
                     <>
@@ -1408,7 +1408,7 @@ export default function AdminAssessorsPage() {
                 <button
                   type="submit"
                   disabled={editLoading}
-                  className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition"
+                  className="px-3.5 py-1.5 btn-primary disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition"
                 >
                   {editLoading ? "Saving..." : "Save Changes"}
                 </button>
@@ -1476,7 +1476,7 @@ export default function AdminAssessorsPage() {
                           setCopiedReset(true);
                           setTimeout(() => setCopiedReset(false), 3000);
                         }}
-                        className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 transition"
+                        className="px-3 py-2 btn-primary text-white rounded-lg text-xs font-medium flex items-center gap-1 shrink-0 transition"
                       >
                         {copiedReset ? (
                           <>

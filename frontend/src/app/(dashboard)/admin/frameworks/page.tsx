@@ -302,7 +302,7 @@ export default function AdminFrameworksPage() {
           <button
             type="button"
             onClick={() => setShowDraftModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#0c162c] hover:bg-slate-800 text-white font-semibold text-xs rounded-lg shadow-sm transition"
+            className="btn-primary inline-flex items-center gap-2 px-4 py-2 font-semibold text-xs rounded-lg shadow-sm transition"
           >
             <Plus className="h-4 w-4" />
             New Framework Draft
@@ -560,7 +560,7 @@ export default function AdminFrameworksPage() {
                 <button
                   type="submit"
                   disabled={creatingDraft}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0c162c] hover:bg-slate-800 disabled:opacity-50 text-white font-semibold rounded-lg shadow-sm"
+                  className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 disabled:opacity-50 font-semibold rounded-lg shadow-sm"
                 >
                   {creatingDraft ? (
                     <>
@@ -652,7 +652,7 @@ export default function AdminFrameworksPage() {
                       <button
                         type="button"
                         onClick={() => setShowAddControl(!showAddControl)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0c162c] hover:bg-slate-800 text-white font-semibold text-xs rounded-lg transition"
+                        className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-xs rounded-lg transition"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         {showAddControl ? "Cancel Add" : "Add New Control"}
@@ -750,7 +750,7 @@ export default function AdminFrameworksPage() {
                         <button
                           type="submit"
                           disabled={addingControl}
-                          className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-lg shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-4 py-1.5 btn-primary disabled:opacity-50 text-white font-semibold rounded-lg shadow-sm"
                         >
                           {addingControl ? (
                             <>

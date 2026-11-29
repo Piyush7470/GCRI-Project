@@ -227,7 +227,7 @@ export default function SecuritySettingsPage() {
                 type="button"
                 onClick={handleStartMfaSetup}
                 disabled={setupLoading}
-                className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-xs disabled:opacity-50"
+                className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white btn-primary rounded-lg transition shadow-xs disabled:opacity-50"
               >
                 {setupLoading ? (
                   <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -312,7 +312,7 @@ export default function SecuritySettingsPage() {
               type="button"
               onClick={handleStartMfaSetup}
               disabled={setupLoading}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-xs disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white btn-primary rounded-lg transition shadow-xs disabled:opacity-50"
             >
               {setupLoading ? (
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -433,7 +433,7 @@ export default function SecuritySettingsPage() {
             <button
               type="submit"
               disabled={passwordLoading}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-xs disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white btn-primary rounded-lg transition shadow-xs disabled:opacity-50"
             >
               {passwordLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
               <span>{passwordLoading ? "Updating..." : "Change Password"}</span>
@@ -531,7 +531,7 @@ export default function SecuritySettingsPage() {
                       <button
                         type="submit"
                         disabled={verifying}
-                        className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition shadow-xs disabled:opacity-50 flex items-center justify-center gap-1.5"
+                        className="w-full py-2 btn-primary text-white rounded-lg text-xs font-semibold transition shadow-xs disabled:opacity-50 flex items-center justify-center gap-1.5"
                       >
                         {verifying && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                         <span>{verifying ? "Verifying..." : "Confirm & Activate 2FA"}</span>
@@ -584,7 +584,7 @@ export default function SecuritySettingsPage() {
                       setSetupModalOpen(false);
                       setRecoveryCodes(null);
                     }}
-                    className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition"
+                    className="w-full py-2 btn-primary text-white rounded-lg text-xs font-semibold transition"
                   >
                     I Have Safely Saved My Recovery Codes
                   </button>

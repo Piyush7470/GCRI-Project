@@ -847,7 +847,7 @@ export default function OrganizationDetailDrawer({
                   <button
                     type="submit"
                     disabled={assignLoading || !selectedAssessorId}
-                    className="px-3 py-1 bg-gradient-to-r from-teal-500 to-blue-600 hover:opacity-95 text-white rounded-md text-[11px] font-semibold transition disabled:opacity-50 flex items-center gap-1"
+                    className="btn-primary px-3 py-1 rounded-md text-[11px] font-semibold transition disabled:opacity-50 flex items-center gap-1"
                   >
                     {assignLoading ? (
                       <>
@@ -1104,7 +1104,7 @@ export default function OrganizationDetailDrawer({
             <button
               type="submit"
               disabled={savingEdit}
-              className="px-3 py-1.5 bg-gradient-to-r from-teal-500 to-blue-600 hover:opacity-95 text-white rounded-md text-[11px] font-semibold transition disabled:opacity-50 flex items-center gap-1 shadow-2xs"
+              className="btn-primary px-3 py-1.5 rounded-md text-[11px] font-semibold transition disabled:opacity-50 flex items-center gap-1 shadow-2xs"
             >
               {savingEdit ? (
                 <>

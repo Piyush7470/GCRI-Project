@@ -311,7 +311,7 @@ export default function AuditorMappingsPage() {
               setCreateError(null);
               setCreateModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-teal-500 via-cyan-600 to-blue-600 hover:opacity-95 text-white font-medium text-xs sm:text-sm rounded-lg shadow-sm transition"
+            className="btn-primary inline-flex items-center gap-2 px-3.5 py-2 font-medium text-xs sm:text-sm rounded-lg shadow-sm transition"
           >
             <Plus className="h-4 w-4" />
             New Assignment
@@ -742,7 +742,7 @@ export default function AuditorMappingsPage() {
                 <button
                   type="submit"
                   disabled={createLoading}
-                  className="px-4 py-1.5 bg-gradient-to-r from-teal-500 via-cyan-600 to-blue-600 hover:opacity-95 text-white font-semibold rounded-lg shadow-sm transition disabled:opacity-50 flex items-center gap-1.5"
+                  className="btn-primary px-4 py-1.5 font-semibold rounded-lg shadow-sm transition disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {createLoading ? (
                     <>
