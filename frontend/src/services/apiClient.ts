@@ -3,10 +3,16 @@ import { beginApiRequest, endApiRequest } from "@/lib/apiLoadingStore";
 import { ApiResponse } from "@/types/api.types";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
-const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS) || 30_000;
+/** Default client timeout — login / cold API hosts may exceed 30s. */
+const REQUEST_TIMEOUT_MS =
+  Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS) > 0
+    ? Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS)
+    : 60_000;
 
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
+  /** Override default timeout for slow endpoints (e.g. auth). */
+  timeoutMs?: number;
 }
 
 export async function apiRequest<T = any>(
@@ -14,7 +20,8 @@ export async function apiRequest<T = any>(
   options: RequestOptions = {}
 ): Promise<ApiResponse<T>> {
   beginApiRequest();
-  const { params, headers, body: rawBody, ...customConfig } = options;
+  const { params, headers, body: rawBody, timeoutMs, ...customConfig } = options;
+  const effectiveTimeoutMs = timeoutMs ?? REQUEST_TIMEOUT_MS;
 
   let url = `${BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
   if (params) {
@@ -53,7 +60,7 @@ export async function apiRequest<T = any>(
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
   try {
     const response = await fetch(url, {
@@ -124,7 +131,7 @@ export async function apiRequest<T = any>(
   } catch (err: unknown) {
     if (err instanceof Error && err.name === "AbortError") {
       throw new Error(
-        `Request timed out after ${Math.round(REQUEST_TIMEOUT_MS / 1000)}s. Check your connection or try again.`
+        `Request timed out after ${Math.round(effectiveTimeoutMs / 1000)}s. Check your connection or try again.`
       );
     }
     throw err;
