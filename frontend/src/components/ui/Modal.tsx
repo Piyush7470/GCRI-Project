@@ -59,13 +59,13 @@ export function Modal({
         return {
           icon: <Info className="h-5 w-5 text-teal-600" />,
           iconBg: "bg-teal-50 border-teal-100",
-          btnColor: "bg-teal-600 hover:bg-teal-700 text-white focus:ring-teal-500",
+          btnColor: "btn-primary focus-visible:ring-2 focus-visible:ring-teal-500/40",
         };
       default:
         return {
           icon: null,
           iconBg: "",
-          btnColor: "bg-slate-900 hover:bg-slate-800 text-white focus:ring-slate-900",
+          btnColor: "btn-primary focus-visible:ring-2 focus-visible:ring-teal-500/40",
         };
     }
   };

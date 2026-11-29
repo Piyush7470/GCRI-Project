@@ -146,7 +146,7 @@ export function MfaEnrollmentWizard({
         <button
           type="button"
           onClick={() => onComplete()}
-          className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold"
+          className="w-full py-2.5 btn-primary text-white rounded-xl text-sm font-semibold"
         >
           Continue to dashboard
         </button>
@@ -229,7 +229,7 @@ export function MfaEnrollmentWizard({
             <button
               type="submit"
               disabled={verifying}
-              className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
+              className="w-full py-2.5 btn-primary disabled:opacity-50 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2"
             >
               {verifying && <RefreshCw className="h-4 w-4 animate-spin" />}
               {verifying ? "Verifying…" : "Verify & enable MFA"}

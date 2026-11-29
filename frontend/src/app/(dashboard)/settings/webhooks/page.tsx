@@ -252,7 +252,7 @@ export default function WebhooksPage() {
 
           <button
             onClick={() => setIsRegisterOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white btn-primary rounded-lg transition shadow-xs"
           >
             <Plus className="h-4 w-4" />
             <span>Add Webhook</span>
@@ -571,7 +571,7 @@ export default function WebhooksPage() {
                 <button
                   type="submit"
                   disabled={registering}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-xs disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white btn-primary rounded-lg transition shadow-xs disabled:opacity-50"
                 >
                   {registering && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>{registering ? "Registering..." : "Register Webhook"}</span>
@@ -616,7 +616,7 @@ export default function WebhooksPage() {
                 </div>
                 <button
                   onClick={handleCopySecret}
-                  className="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition shrink-0 flex items-center gap-1.5 shadow-xs"
+                  className="px-3.5 py-2.5 btn-primary text-white rounded-lg text-xs font-medium transition shrink-0 flex items-center gap-1.5 shadow-xs"
                 >
                   {secretCopied ? (
                     <>

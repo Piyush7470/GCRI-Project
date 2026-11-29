@@ -587,10 +587,33 @@
     animation: assessment-progress-shimmer 2.5s linear infinite;
   }
 
+  /* ── Brand primary CTA (forms, modals, auth) ── */
+  .btn-primary {
+    background-image: linear-gradient(90deg, #0d9488 0%, #2563eb 100%);
+    background-color: #0d9488;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.22) inset,
+      0 1px 2px rgba(15, 23, 42, 0.1),
+      0 10px 22px -12px rgba(13, 148, 136, 0.45);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-image: linear-gradient(90deg, #0f766e 0%, #1d4ed8 100%);
+    filter: brightness(1.03);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    filter: brightness(0.98);
+    transform: translateY(0);
+  }
+
   /* ── Premium button polish (applies to common CTA patterns) ── */
   .btn-premium,
   button.bg-blue-600,
   a.bg-blue-600,
+  button.bg-teal-600.text-white,
+  a.bg-teal-600.text-white,
   button.bg-\[\#0c162c\],
   a.bg-\[\#0c162c\],
   button.from-teal-600,
@@ -614,19 +637,18 @@
   }
 
   button.bg-blue-600,
-  a.bg-blue-600 {
-    background-image: linear-gradient(180deg, #3b82f6 0%, #2563eb 58%, #1d4ed8 100%);
-    background-color: #2563eb;
-  }
-
+  a.bg-blue-600,
+  button.bg-teal-600.text-white,
+  a.bg-teal-600.text-white,
   button.bg-\[\#0c162c\],
   a.bg-\[\#0c162c\] {
-    background-image: linear-gradient(180deg, #1a2744 0%, #0c162c 55%, #080f1f 100%);
-    border-color: rgba(255, 255, 255, 0.08);
+    background-image: linear-gradient(90deg, #0d9488 0%, #2563eb 100%);
+    background-color: #0d9488;
+    border-color: rgba(255, 255, 255, 0.1);
     box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.14) inset,
-      0 1px 2px rgba(15, 23, 42, 0.2),
-      0 12px 24px -12px rgba(15, 23, 42, 0.65);
+      0 1px 0 rgba(255, 255, 255, 0.22) inset,
+      0 1px 2px rgba(15, 23, 42, 0.1),
+      0 10px 22px -12px rgba(13, 148, 136, 0.45);
   }
 
   button.from-teal-600,
@@ -657,13 +679,13 @@
   }
 
   button.bg-blue-600:hover,
-  a.bg-blue-600:hover {
-    background-image: linear-gradient(180deg, #60a5fa 0%, #3b82f6 55%, #2563eb 100%);
-  }
-
+  a.bg-blue-600:hover,
+  button.bg-teal-600.text-white:hover,
+  a.bg-teal-600.text-white:hover,
   button.bg-\[\#0c162c\]:hover,
   a.bg-\[\#0c162c\]:hover {
-    background-image: linear-gradient(180deg, #243456 0%, #15233f 55%, #0c162c 100%);
+    background-image: linear-gradient(90deg, #0f766e 0%, #1d4ed8 100%) !important;
+    background-color: transparent !important;
   }
 
   .btn-premium:active,

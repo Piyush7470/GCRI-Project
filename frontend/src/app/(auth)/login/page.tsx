@@ -161,7 +161,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-sm tracking-wide rounded-xl transition shadow-sm"
+          className="w-full py-2.5 px-4 btn-primary disabled:opacity-50 text-white font-semibold text-sm tracking-wide rounded-xl transition shadow-sm"
         >
           {loading ? "Signing in..." : showMfa ? "Verify & sign in" : "Sign in"}
         </button>

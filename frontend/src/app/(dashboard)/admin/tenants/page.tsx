@@ -323,7 +323,7 @@ export default function AdminTenantsPage() {
               setCreateError(null);
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0c162c] hover:bg-slate-800 text-white font-semibold text-xs rounded-lg shadow-sm transition"
+            className="btn-primary inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg shadow-sm transition"
           >
             <Plus className="h-4 w-4" />
             Create tenant
@@ -367,7 +367,7 @@ export default function AdminTenantsPage() {
                         <button
                           type="button"
                           onClick={() => setModalOpen(true)}
-                          className="mt-2 px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 rounded-lg hover:bg-teal-700"
+                          className="btn-primary mt-2 px-3 py-1.5 text-xs font-semibold rounded-lg"
                         >
                           Create tenant
                         </button>
@@ -503,7 +503,7 @@ export default function AdminTenantsPage() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-3.5 py-1.5 text-xs font-semibold text-white bg-teal-600 rounded-lg disabled:opacity-50"
+                  className="btn-primary px-3.5 py-1.5 text-xs font-semibold rounded-lg disabled:opacity-50"
                 >
                   {creating ? "Creating…" : "Create"}
                 </button>

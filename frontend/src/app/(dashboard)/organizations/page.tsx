@@ -742,7 +742,7 @@ export default function OrganizationsPage() {
                 setOnboardError(null);
                 setOnboardModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-700 hover:to-blue-700 text-white font-semibold text-xs rounded-lg shadow-xs transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 btn-primary text-white font-semibold text-xs rounded-lg shadow-xs transition"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Onboard Organization</span>
@@ -1241,7 +1241,7 @@ export default function OrganizationsPage() {
                 <button
                   type="submit"
                   disabled={onboardLoading}
-                  className="px-3.5 py-1.5 bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-700 hover:to-blue-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 btn-primary disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs transition flex items-center gap-1.5"
                 >
                   {onboardLoading ? (
                     <>
