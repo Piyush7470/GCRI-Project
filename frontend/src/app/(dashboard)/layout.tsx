@@ -93,7 +93,7 @@ function DashboardLayoutContent({
 
   const auditorNavItems = [
     { label: "Dashboard", href: "/dashboard", icon: Home, active: pathname === "/dashboard" },
-    { label: "Organizations", href: "/organizations", icon: Building2 },
+    { label: "Assigned Organizations", href: "/organizations", icon: Building2 },
     { label: "Assessments", href: "/assessments", icon: FileCheck2 },
   ];
 
@@ -114,7 +114,7 @@ function DashboardLayoutContent({
       ]
     : [
         { label: "Dashboard", href: "/dashboard", icon: Home, active: pathname === "/dashboard" },
-        { label: "Organizations", href: "/organizations", icon: Building2 },
+        { label: "Client Organizations", href: "/organizations", icon: Building2 },
         { label: "Assessors / Team", href: "/admin/users", icon: Users },
         { label: "Assessments", href: "/assessments", icon: FileCheck2 },
         { label: "Assessor mappings", href: "/admin/auditor-mappings", icon: UserCheck },
