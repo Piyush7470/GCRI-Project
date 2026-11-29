@@ -1008,7 +1008,7 @@ export default function OrganizationsPage() {
       {/* ============================================================== */}
       {onboardModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[min(90vh,820px)] flex flex-col">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-[min(100vw-2rem,56rem)] w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[min(92vh,880px)] flex flex-col min-w-0">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="h-8 w-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
@@ -1041,8 +1041,9 @@ export default function OrganizationsPage() {
                   e.preventDefault();
                 }
               }}
-              className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4"
+              className="flex flex-col flex-1 min-h-0 min-w-0"
             >
+              <div className="p-5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 min-h-0 min-w-0 space-y-4">
               {onboardTenantId && activeTenant && (
                 <p className="text-[11px] text-teal-900 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-2">
                   This organization will be linked to workspace{" "}
@@ -1061,8 +1062,8 @@ export default function OrganizationsPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
-                <div className="space-y-3">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 xl:gap-6 min-w-0">
+                <div className="space-y-3 min-w-0">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Organization legal name *
@@ -1153,7 +1154,7 @@ export default function OrganizationsPage() {
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-3 min-w-0">
                   <ImageUploader
                     variant="logo"
                     label="Organization logo (optional)"
@@ -1179,7 +1180,7 @@ export default function OrganizationsPage() {
                         className="w-full text-xs py-2 px-3 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
                       />
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-3 min-w-0">
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">Email ID</label>
                         <input
@@ -1192,17 +1193,16 @@ export default function OrganizationsPage() {
                           className="w-full text-xs py-2 px-3 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
                         />
                       </div>
-                      <div>
-                        <PhoneInput
-                          label="Phone number"
-                          value={onboardForm.contactPhone}
-                          onChange={(contactPhone) =>
-                            setOnboardForm({ ...onboardForm, contactPhone })
-                          }
-                          linkedCountryName={onboardForm.country}
-                          placeholder={fieldPlaceholder.phone}
-                        />
-                      </div>
+                      <PhoneInput
+                        className="min-w-0"
+                        label="Phone number"
+                        value={onboardForm.contactPhone}
+                        onChange={(contactPhone) =>
+                          setOnboardForm({ ...onboardForm, contactPhone })
+                        }
+                        linkedCountryName={onboardForm.country}
+                        placeholder={fieldPlaceholder.phone}
+                      />
                     </div>
                   </div>
 
@@ -1228,7 +1228,9 @@ export default function OrganizationsPage() {
                 </div>
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 shrink-0">
+              </div>
+
+              <div className="px-5 sm:px-6 py-3 flex items-center justify-end gap-2 border-t border-slate-100 bg-white shrink-0">
                 <button
                   type="button"
                   onClick={() => setOnboardModalOpen(false)}

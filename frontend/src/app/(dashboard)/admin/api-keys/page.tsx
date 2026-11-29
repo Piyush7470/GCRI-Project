@@ -506,9 +506,9 @@ export default function ApiKeysPage() {
                     onChange={(e) => setCreateRole(e.target.value)}
                     className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
                   >
-                    <option value="ReadOnly">ReadOnly</option>
-                    <option value="Assessor">Assessor</option>
-                    <option value="Admin">Admin</option>
+                    <option value="ReadOnly">Read only</option>
+                    <option value="Auditor">Assessor (API)</option>
+                    <option value="TenantAdmin">Tenant admin (API)</option>
                   </select>
                 </div>
 

@@ -18,7 +18,29 @@ async function resolveTenantCompanyIds(req: Request): Promise<Types.ObjectId[]> 
  */
 export async function createApiKey(req: Request, res: Response, next: NextFunction) {
   try {
-    const { name, companyId, role = "ReadOnly", expiresInDays, permissions = [] } = req.body;
+    const { name, companyId, role: requestedRole = "ReadOnly", expiresInDays, permissions = [] } = req.body;
+
+    const LEGACY_ROLE_MAP: Record<string, "TenantAdmin" | "Auditor" | "ReadOnly"> = {
+      Assessor: "Auditor",
+      Admin: "TenantAdmin",
+      Auditor: "Auditor",
+      TenantAdmin: "TenantAdmin",
+      ReadOnly: "ReadOnly",
+    };
+    const role =
+      LEGACY_ROLE_MAP[String(requestedRole).trim()] ??
+      (["TenantAdmin", "Auditor", "ReadOnly"].includes(requestedRole)
+        ? (requestedRole as "TenantAdmin" | "Auditor" | "ReadOnly")
+        : undefined);
+
+    if (!role) {
+      return sendError(
+        res,
+        "Invalid API key role. Use ReadOnly, Auditor (assessor), or TenantAdmin.",
+        400,
+        "INVALID_API_KEY_ROLE"
+      );
+    }
 
     if (!name || !companyId) {
       return sendError(res, "Key name and companyId are required", 400, "MISSING_REQUIRED_FIELDS");
