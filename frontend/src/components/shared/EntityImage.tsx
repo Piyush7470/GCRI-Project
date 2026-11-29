@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Building2, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function initialsFrom(name?: string | null, fallback = "?"): string {
@@ -29,6 +30,8 @@ type EntityImageProps = {
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   cacheKey?: string | number | null;
+  /** When there is no image: show icon silhouette instead of initials */
+  emptyPlaceholder?: "initials" | "icon";
 };
 
 const sizeClass: Record<NonNullable<EntityImageProps["size"]>, string> = {
@@ -49,17 +52,24 @@ export function EntityImage({
   size = "md",
   className,
   cacheKey,
+  emptyPlaceholder = "initials",
 }: EntityImageProps) {
   const [failed, setFailed] = useState(false);
   const url = withImageCacheBust(src, cacheKey);
   const showImage = Boolean(url) && !failed;
   const rounded = variant === "avatar" ? "rounded-full" : "rounded-xl";
   const objectFit = variant === "logo" ? "object-contain" : "object-cover";
+  const useIconEmpty = emptyPlaceholder === "icon" && !showImage;
+  const iconSize =
+    size === "xl" ? "h-8 w-8" : size === "lg" ? "h-6 w-6" : size === "md" ? "h-5 w-5" : "h-4 w-4";
 
   return (
     <div
       className={cn(
-        "relative shrink-0 overflow-hidden border border-slate-200/80 bg-gradient-to-br from-teal-500 via-cyan-600 to-blue-600 text-white font-bold flex items-center justify-center shadow-2xs",
+        "relative shrink-0 overflow-hidden border flex items-center justify-center shadow-2xs",
+        useIconEmpty
+          ? "border-dashed border-slate-300 bg-slate-100 text-slate-400"
+          : "border-slate-200/80 bg-gradient-to-br from-teal-500 via-cyan-600 to-blue-600 text-white font-bold",
         rounded,
         sizeClass[size],
         className
@@ -74,6 +84,12 @@ export function EntityImage({
           className={cn("h-full w-full bg-white", objectFit, rounded)}
           onError={() => setFailed(true)}
         />
+      ) : useIconEmpty ? (
+        variant === "logo" ? (
+          <Building2 className={cn(iconSize, "text-slate-400")} strokeWidth={1.65} aria-hidden />
+        ) : (
+          <User className={cn(iconSize, "text-slate-400")} strokeWidth={1.65} aria-hidden />
+        )
       ) : (
         <span className="select-none">{initialsFrom(name, variant === "logo" ? "OR" : "U")}</span>
       )}

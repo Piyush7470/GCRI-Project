@@ -159,11 +159,12 @@ export function ImageUploader({
       <div className="flex items-center gap-4">
         <EntityImage
           src={displayUrl}
-          name={name}
+          name={displayUrl ? name : undefined}
           variant={variant}
           size="xl"
           cacheKey={preview ? undefined : cacheKey}
-          className={cn(shapeClass, variant === "logo" && "bg-white text-teal-700")}
+          emptyPlaceholder={displayUrl ? "initials" : "icon"}
+          className={cn(shapeClass, displayUrl && variant === "logo" && "bg-white text-teal-700")}
         />
 
         <div className="flex-1 min-w-0 space-y-2">

@@ -1158,7 +1158,7 @@ export default function OrganizationsPage() {
                   <ImageUploader
                     variant="logo"
                     label="Organization logo (optional)"
-                    name={onboardForm.name || "Organization"}
+                    name={onboardForm.name.trim() || undefined}
                     stagedOnly
                     autoUpload={false}
                     onUpload={async () => undefined}
