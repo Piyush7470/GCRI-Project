@@ -15,10 +15,14 @@ export async function connectDB(): Promise<typeof mongoose> {
 
   try {
     const conn = await mongoose.connect(mongoURI, options);
-    console.log(`[Database] MongoDB Connected: ${conn.connection.host}`);
+    console.log("[Database] MongoDB connected successfully");
     return conn;
   } catch (error) {
-    console.error("[Database] Connection failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown database error";
+    console.error(
+      "[Database] Connection failed:",
+      message.replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, "mongodb://[redacted]")
+    );
     throw error;
   }
 }

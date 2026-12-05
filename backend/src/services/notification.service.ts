@@ -99,7 +99,7 @@ export class NotificationService {
     rawToken: string
   ): Promise<void> {
     console.log(
-      `[Notification/Invite] User Invited: ${user.email} (${user.role}) by ${invitedBy.email}. Token: ${rawToken}`
+      `[Notification/Invite] User Invited: ${user.email} (${user.role}) by ${invitedBy.email}`
     );
     notificationEvents.emit("USER_INVITED", { user, invitedBy, rawToken });
   }

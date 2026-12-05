@@ -81,48 +81,49 @@ async function buildDashboardAdminFilters(req: Request): Promise<DashboardAdminF
         .lean();
       tenantIdStr = membership?.tenantId?.toString();
     }
-    if (!tenantIdStr) {
-      return null;
+    if (tenantIdStr) {
+      const tenantId = new Types.ObjectId(tenantIdStr);
+      const tenantCompanies = await Company.find({ tenantId }).select("_id").lean();
+      const tenantCompanyIds = tenantCompanies.map((c) => c._id);
+
+      const membershipAuditors = await TenantMembership.find({
+        tenantId,
+        role: "Auditor",
+        status: "Active",
+      })
+        .select("userId")
+        .lean();
+      const auditorIds = membershipAuditors.map((m) => m.userId);
+
+      const userOr: Record<string, unknown>[] = [{ tenantId }];
+      if (tenantCompanyIds.length) {
+        userOr.push({ companyId: { $in: tenantCompanyIds } });
+      }
+
+      const auditorFilter: Record<string, unknown> = { role: AUDITOR_ROLES };
+      if (auditorIds.length) {
+        auditorFilter._id = { $in: auditorIds };
+      } else {
+        auditorFilter.tenantId = tenantId;
+      }
+
+      const auditOr: Record<string, unknown>[] = [{ actorId: req.user.userId }];
+      if (tenantCompanyIds.length) {
+        auditOr.push({ "after.companyId": { $in: tenantCompanyIds.map(String) } });
+      }
+
+      return {
+        isSuperAdmin: false,
+        userFilter: { $or: userOr },
+        auditorFilter,
+        orgFilter: { tenantId },
+        sessionFilter: { tenantId },
+        auditLogFilter: { action: { $ne: "AUTHORIZATION_DENIED" }, $or: auditOr },
+        tenantCompanyIds,
+      };
     }
-    const tenantId = new Types.ObjectId(tenantIdStr);
-    const tenantCompanies = await Company.find({ tenantId }).select("_id").lean();
-    const tenantCompanyIds = tenantCompanies.map((c) => c._id);
-
-    const membershipAuditors = await TenantMembership.find({
-      tenantId,
-      role: "Auditor",
-      status: "Active",
-    })
-      .select("userId")
-      .lean();
-    const auditorIds = membershipAuditors.map((m) => m.userId);
-
-    const userOr: Record<string, unknown>[] = [{ tenantId }];
-    if (tenantCompanyIds.length) {
-      userOr.push({ companyId: { $in: tenantCompanyIds } });
-    }
-
-    const auditorFilter: Record<string, unknown> = { role: AUDITOR_ROLES };
-    if (auditorIds.length) {
-      auditorFilter._id = { $in: auditorIds };
-    } else {
-      auditorFilter.tenantId = tenantId;
-    }
-
-    const auditOr: Record<string, unknown>[] = [{ actorId: req.user.userId }];
-    if (tenantCompanyIds.length) {
-      auditOr.push({ "after.companyId": { $in: tenantCompanyIds.map(String) } });
-    }
-
-    return {
-      isSuperAdmin: false,
-      userFilter: { $or: userOr },
-      auditorFilter,
-      orgFilter: { tenantId },
-      sessionFilter: { tenantId },
-      auditLogFilter: { action: { $ne: "AUTHORIZATION_DENIED" }, $or: auditOr },
-      tenantCompanyIds,
-    };
+    // No tenant workspace. Fall through so a company-bound TenantAdmin
+    // stays limited to that one organization instead of seeing every tenant.
   }
 
   if (req.user.companyId && (role === "Admin" || role === "TenantAdmin")) {

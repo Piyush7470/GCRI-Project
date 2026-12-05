@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import { ensureCloudinaryConfigured } from "./config/cloudinary.js";
 import v1Routes from "./routes/index.js";
@@ -42,14 +43,29 @@ app.use(
     },
   })
 );
+if (process.env.NODE_ENV === "production") {
+  // Nginx terminates TLS. One hop keeps rate limits and client IPs correct.
+  app.set("trust proxy", 1);
+}
+
 const defaultCorsOrigins = [
   "http://localhost:3000",
   "http://localhost:3001",
   "https://gcrai-fe.vercel.app",
+  "https://gcri-project.vercel.app",
+  "https://graiceaudit.ai",
+  "https://www.graiceaudit.ai",
 ];
-const envCorsOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
-  : [];
+const envCorsOrigins = [
+  process.env.CORS_ORIGIN,
+  process.env.FRONTEND_URL,
+  process.env.CLIENT_BASE_URL,
+  process.env.APP_URL,
+]
+  .filter((value): value is string => Boolean(value && value.trim()))
+  .flatMap((value) => value.split(","))
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 const corsOrigins = [...new Set([...defaultCorsOrigins, ...envCorsOrigins])];
 
 app.use(
@@ -100,17 +116,14 @@ async function startServer() {
   try {
     if (process.env.MONGODB_URI) {
       await connectDB();
-      console.log("Connected to mongodb ", process.env.MONGODB_URI)
     } else {
       console.warn("[Server] MONGODB_URI not provided. Running without active database connection.");
     }
 
-    app.listen(PORT, () => {
-      console.log("Connected to mongodb ", PORT)
+    const server = app.listen(PORT, () => {
       console.log(`[Server] GRAICE Backend API listening on port ${PORT}`);
       console.log(`[Server] Health Check available at: http://localhost:${PORT}/api/v1/health`);
 
-      // Initialize background cron scheduler
       import("./services/scheduler.service.js")
         .then(({ platformScheduler }) => {
           platformScheduler.startScheduler();
@@ -119,6 +132,21 @@ async function startServer() {
           console.error("[Server] Failed to initialize platform scheduler:", err);
         });
     });
+
+    const shutdown = (signal: string) => {
+      console.log(`[Server] ${signal} received. Closing HTTP server and database.`);
+      server.close(() => {
+        void import("./services/scheduler.service.js")
+          .then(({ platformScheduler }) => platformScheduler.stopScheduler())
+          .catch(() => undefined)
+          .finally(() => {
+            void mongoose.connection.close(false).finally(() => process.exit(0));
+          });
+      });
+      setTimeout(() => process.exit(1), 10_000).unref();
+    };
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", () => shutdown("SIGINT"));
   } catch (error) {
     console.error("[Server] Fatal error starting server:", error);
     process.exit(1);

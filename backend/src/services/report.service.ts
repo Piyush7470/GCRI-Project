@@ -52,7 +52,11 @@ export class ReportService {
             const localFilePath = path.join(reportsDir, fileName);
             await fs.promises.writeFile(localFilePath, pdfBuffer);
 
-            const baseUrl = process.env.API_BASE_URL || "http://localhost:5001";
+            const baseUrl = (
+              process.env.API_BASE_URL ||
+              process.env.BACKEND_URL ||
+              `http://localhost:${process.env.PORT || "5000"}`
+            ).replace(/\/$/, "");
             const fileUrl = `${baseUrl}/uploads/reports/${fileName}`;
 
             const metadata: IReportMetadata = {

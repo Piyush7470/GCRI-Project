@@ -13,6 +13,12 @@ export interface PresignedUrlResult {
   expiresInSeconds: number;
 }
 
+function publicApiBase(): string {
+  const configured = (process.env.API_BASE_URL || process.env.BACKEND_URL || "").trim();
+  if (configured) return configured.replace(/\/$/, "");
+  return `http://localhost:${process.env.PORT || "5000"}`;
+}
+
 export interface DirectUploadResult {
   fileUrl: string;
   s3Key: string;
@@ -34,24 +40,27 @@ class S3StorageService {
     this.bucketName = process.env.AWS_S3_BUCKET_NAME || "";
     this.localUploadsDir = process.env.UPLOADS_DIR || path.resolve(process.cwd(), "uploads");
 
-    if (
-      process.env.AWS_ACCESS_KEY_ID &&
-      process.env.AWS_SECRET_ACCESS_KEY &&
-      this.bucketName
-    ) {
+    const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
+    const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
+    if (this.bucketName) {
+      // Omit credentials when keys are absent so the AWS SDK uses the instance IAM role.
       this.s3Client = new S3Client({
         region: this.region,
-        credentials: {
-          accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        },
+        ...(accessKeyId && secretAccessKey
+          ? { credentials: { accessKeyId, secretAccessKey } }
+          : {}),
       });
       this.isS3Configured = true;
-      console.log(`[S3Service] AWS S3 initialized for bucket: ${this.bucketName} (${this.region})`);
-    } else {
-      console.warn(
-        "[S3Service] AWS S3 credentials not fully configured. Operating in local filesystem storage mode."
+      console.log(
+        `[S3Service] AWS S3 initialized for bucket: ${this.bucketName} (${this.region}) via ${
+          accessKeyId && secretAccessKey ? "access keys" : "default credential chain"
+        }`
       );
+    } else {
+        console.warn(
+        "[S3Service] AWS_S3_BUCKET_NAME is not set. Evidence files will use local filesystem storage."
+      );
+      console.warn(`[S3Service] Local upload directory: ${this.localUploadsDir}`);
       try {
         if (!fs.existsSync(this.localUploadsDir)) {
           fs.mkdirSync(this.localUploadsDir, { recursive: true });
@@ -62,6 +71,9 @@ class S3StorageService {
         if (!fs.existsSync(this.localUploadsDir)) {
           fs.mkdirSync(this.localUploadsDir, { recursive: true });
         }
+        console.warn(
+          "[S3Service] Upload directory is not writable. Falling back to a temporary directory that is not persistent across restarts."
+        );
       }
     }
   }
@@ -113,7 +125,7 @@ class S3StorageService {
       };
     } else {
       // Local development fallback endpoint
-      const baseUrl = process.env.API_BASE_URL || "http://localhost:5000";
+      const baseUrl = publicApiBase();
       const localUrl = `${baseUrl}/api/v1/assessments/${assessmentId}/evidence/upload-direct?key=${encodeURIComponent(s3Key)}`;
       const fileUrl = `${baseUrl}/uploads/${s3Key.replace(/\//g, "_")}`;
 
@@ -177,7 +189,7 @@ class S3StorageService {
       const localFilePath = path.join(this.localUploadsDir, localFileName);
       await fs.promises.writeFile(localFilePath, buffer);
 
-      const baseUrl = process.env.API_BASE_URL || "http://localhost:5000";
+      const baseUrl = publicApiBase();
       const fileUrl = `${baseUrl}/uploads/${localFileName}`;
 
       return {

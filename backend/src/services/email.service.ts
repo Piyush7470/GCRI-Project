@@ -117,7 +117,9 @@ class TransactionalEmailService {
 
     console.log(`[EmailService/DevMock] To: ${recipients}`);
     console.log(`[EmailService/DevMock] Subject: ${options.subject}`);
-    console.log(`[EmailService/DevMock] Preview: ${options.text || options.subject}`);
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`[EmailService/DevMock] Preview: ${options.text || options.subject}`);
+    }
     return { success: true, messageId: `mock-${Date.now()}`, mocked: true };
   }
 
