@@ -97,19 +97,33 @@ export async function verifyAuditorEditAccessToSession(
 
   const role = normalizeUserRole(req.user.role);
 
-  if (role === "SuperAdmin" || role === "TenantAdmin") {
+  if (role === "SuperAdmin") {
     await logAuthorizationDenied(
       req,
       session._id.toString(),
-      `${role} access to ${actionDescription} is restricted to Auditors.`
+      `SuperAdmin access to ${actionDescription} is restricted.`
     );
     sendError(
       res,
-      `Role ${role} cannot ${actionDescription}. Only Auditors (creator or shared) can perform this action.`,
+      `Super Admin cannot ${actionDescription}.`,
       403,
-      "AUDITOR_ROLE_REQUIRED"
+      "SUPER_ADMIN_CONTENT_ACCESS_RESTRICTED"
     );
     return false;
+  }
+
+  if (role === "TenantAdmin") {
+    const allowed = await isTenantAdminForSession(req, session);
+    if (!allowed) {
+      sendError(
+        res,
+        "Access denied. This assessment belongs to another tenant.",
+        403,
+        "CROSS_TENANT_ACCESS_DENIED"
+      );
+      return false;
+    }
+    return true;
   }
 
   const allowed = await canAuditorAccessSession(req.user.userId, session, req.user.tenantId);

@@ -169,7 +169,7 @@ router.delete(
 router.post(
   "/:id/co-sign",
   authenticate,
-  authorize("Auditor", "Assessor"),
+  authorize("TenantAdmin", "Admin", "Auditor", "Assessor"),
   validateRequest(CoSignAssessmentSchema),
   coSignAssessment
 );

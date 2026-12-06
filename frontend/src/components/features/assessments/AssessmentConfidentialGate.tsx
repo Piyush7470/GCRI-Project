@@ -5,15 +5,15 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
-/** Blocks Tenant / Org Admin from confidential assessment content (backend also enforces). */
+/** Super Admin stays out of assessment content. Tenant admins can start and run Light and Full sessions in their tenant. */
 export function useCanViewConfidentialAssessment(): boolean {
-  const { isOrgAdmin, loading } = useAuth();
+  const { isSuperAdmin, loading } = useAuth();
   if (loading) return false;
-  return !isOrgAdmin;
+  return !isSuperAdmin;
 }
 
 export function AssessmentConfidentialGate({ children }: { children: React.ReactNode }) {
-  const { isOrgAdmin, loading } = useAuth();
+  const { isSuperAdmin, loading } = useAuth();
 
   if (loading) {
     return (
@@ -21,18 +21,17 @@ export function AssessmentConfidentialGate({ children }: { children: React.React
     );
   }
 
-  if (isOrgAdmin) {
+  if (isSuperAdmin) {
     return (
       <div className="max-w-xl mx-auto p-8 bg-white rounded-2xl border border-amber-200 text-center space-y-4">
         <ShieldAlert className="h-10 w-10 text-amber-600 mx-auto" />
         <h1 className="text-lg font-bold text-slate-900">Access restricted</h1>
         <p className="text-sm text-slate-600 leading-relaxed">
-          Tenant administrators cannot view confidential assessment answers, scores, findings,
-          or audit reports. Contact your accredited assessor or platform super administrator if you
-          need operational metadata only.
+          Super Admin sees tenant metadata only and cannot open assessment answers, scores,
+          findings, or audit reports.
         </p>
-        <Link href="/assessments" className="inline-block text-sm font-semibold text-blue-700 hover:underline">
-          Back to assessments
+        <Link href="/admin/tenants" className="inline-block text-sm font-semibold text-blue-700 hover:underline">
+          Back to tenants
         </Link>
       </div>
     );

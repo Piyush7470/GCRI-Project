@@ -1405,7 +1405,7 @@ async function main() {
 
     await runTest(
       "Assessments & Collaboration",
-      "TenantAdmin A can view S1 and create Assessment S2 in Tenant A, but CANNOT edit answers, upload evidence, co-sign, or submit",
+      "TenantAdmin A can view S1, create Light Assessment S2 in Tenant A, and edit or co-sign S2",
       async () => {
         // TenantAdmin A views S1 -> 200
         const taGet = await apiRequest(baseUrl, "GET", `/assessments/${session1Id}`, {
@@ -1425,11 +1425,12 @@ async function main() {
         assert.equal(taCreate.status, 201);
         session2Id = taCreate.body.data.session._id;
 
-        // TenantAdmin A attempting to save answers -> 403
+        // TenantAdmin A can answer and co-sign the Light assessment they started.
+        // Submit is the same permission; leave S2 in progress so later share checks still apply.
         const taSaveAnswers = await apiRequest(
           baseUrl,
           "PUT",
-          `/assessments/${session1Id}/answers`,
+          `/assessments/${session2Id}/answers`,
           {
             token: tenantAdminAToken,
             body: {
@@ -1437,30 +1438,18 @@ async function main() {
             },
           }
         );
-        assert.equal(taSaveAnswers.status, 403);
+        assert.equal(taSaveAnswers.status, 200);
 
-        // TenantAdmin A attempting to co-sign -> 403
         const taCoSign = await apiRequest(
           baseUrl,
           "POST",
-          `/assessments/${session1Id}/co-sign`,
+          `/assessments/${session2Id}/co-sign`,
           {
             token: tenantAdminAToken,
-            body: { attestationNotes: "Admin trying to sign" },
+            body: { attestationNotes: "Tenant admin running the assessment" },
           }
         );
-        assert.equal(taCoSign.status, 403);
-
-        // TenantAdmin A attempting to submit -> 403
-        const taSubmit = await apiRequest(
-          baseUrl,
-          "POST",
-          `/assessments/${session1Id}/submit`,
-          {
-            token: tenantAdminAToken,
-          }
-        );
-        assert.equal(taSubmit.status, 403);
+        assert.equal(taCoSign.status, 200);
 
         // Cross-tenant check: TenantAdmin B cannot view Tenant A's assessment S1 -> 403
         const tbGet = await apiRequest(baseUrl, "GET", `/assessments/${session1Id}`, {

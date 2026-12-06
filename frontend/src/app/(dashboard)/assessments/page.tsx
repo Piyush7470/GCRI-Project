@@ -171,13 +171,17 @@ export default function AssessmentsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="page-title page-title-lg font-editorial">Assessments Workspace</h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">
-              {isAdmin ? "Platform audit tracker" : "Assessor workload"}
+              {isSuperAdmin
+                ? "Platform audit tracker"
+                : isOrgAdmin
+                  ? "Tenant workspace"
+                  : "Assessor workload"}
             </span>
           </div>
           <p className="page-subtitle mt-1.5">
-            {isAdmin
+            {isSuperAdmin
               ? "Operational metadata tracking across client assessments. Confidential answers are strictly restricted."
-              : "Execute evaluations across 7 GRAICE Pillars, capture evidence, and generate audit reports."}
+              : "Start a Light or Full assessment, capture evidence, and generate the audit report."}
           </p>
         </div>
 
@@ -286,8 +290,8 @@ export default function AssessmentsPage() {
             <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
               Tenant sessions ({tenantPagination.total})
             </span>
-            <span className="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-              Metadata only — share with auditors; no answer access
+            <span className="text-xs text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
+              Light and Full — open a session to continue
             </span>
           </div>
           {tenantPagination.total > 0 ? (
@@ -319,7 +323,13 @@ export default function AssessmentsPage() {
                           <td className="py-3.5 px-4 text-slate-600">{lead}</td>
                           <td className="py-3.5 px-4">{s.assessmentType}</td>
                           <td className="py-3.5 px-4">{s.status}</td>
-                          <td className="py-3.5 px-4 text-right">
+                          <td className="py-3.5 px-4 text-right space-x-3">
+                            <Link
+                              href={`/assessments/${s._id}`}
+                              className="inline-flex items-center gap-1 text-blue-700 font-semibold hover:underline"
+                            >
+                              {s.status === "InProgress" ? "Continue" : "Open"}
+                            </Link>
                             <button
                               type="button"
                               onClick={() =>
