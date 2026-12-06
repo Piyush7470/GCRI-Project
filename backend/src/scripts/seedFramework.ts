@@ -12,7 +12,13 @@ import {
   IMeetingRequestItem,
 } from "../models/AssessmentFramework.js";
 
-dotenv.config();
+const envCandidates = [
+  path.resolve(__dirname, "../../.env"),
+  path.resolve(process.cwd(), ".env"),
+  path.resolve(process.cwd(), "backend/.env"),
+];
+const resolvedEnvPath = envCandidates.find((p) => fs.existsSync(p));
+dotenv.config(resolvedEnvPath ? { path: resolvedEnvPath } : undefined);
 
 const PILLARS_CONFIG: IPillar[] = [
   {
@@ -102,20 +108,44 @@ function getPillarNumber(name: string): number {
   return 1;
 }
 
+function findSheetByCandidates(
+  wb: xlsx.WorkBook,
+  exactNames: string[],
+  fallbackPattern?: RegExp
+): { name: string; sheet: xlsx.WorkSheet } | null {
+  for (const candidate of exactNames) {
+    if (wb.Sheets[candidate]) {
+      return { name: candidate, sheet: wb.Sheets[candidate] };
+    }
+  }
+  if (fallbackPattern) {
+    const matchedName = wb.SheetNames.find((n) => fallbackPattern.test(n));
+    if (matchedName && wb.Sheets[matchedName]) {
+      return { name: matchedName, sheet: wb.Sheets[matchedName] };
+    }
+  }
+  return null;
+}
+
 /**
  * Parses Full Assessment Controls (65 controls) from the Excel Workbook
  */
-function parseFullAssessmentControls(workbookPath: string): IQuestionControl[] {
-  if (!fs.existsSync(workbookPath)) {
-    throw new Error(`Workbook not found at path: ${workbookPath}`);
+function parseFullAssessmentControls(wb: xlsx.WorkBook): IQuestionControl[] {
+  const matched = findSheetByCandidates(
+    wb,
+    [
+      "Controls Testing",
+      "Full Asssesment- Controls Testi",
+      "Full Assessment - Controls Testing",
+    ],
+    /controls\s*test/i
+  );
+  if (!matched) {
+    throw new Error(
+      `Controls Testing sheet not found in workbook. Available sheets: ${wb.SheetNames.join(", ")}`
+    );
   }
-
-  const wb = xlsx.readFile(workbookPath);
-  const sheetName = "Controls Testing";
-  const sheet = wb.Sheets[sheetName];
-  if (!sheet) {
-    throw new Error(`Sheet '${sheetName}' not found in workbook.`);
-  }
+  const sheet = matched.sheet;
 
   const rawRows: Record<string, any>[] = xlsx.utils.sheet_to_json(sheet, {
     header: "A",
@@ -185,10 +215,10 @@ function parseFullAssessmentControls(workbookPath: string): IQuestionControl[] {
 /**
  * Parses Document Request List (73 artifacts) from the Excel Workbook
  */
-function parseDocumentRequests(workbookPath: string): IDocumentRequestItem[] {
-  const wb = xlsx.readFile(workbookPath);
-  const sheet = wb.Sheets["Document Request List"];
-  if (!sheet) return [];
+function parseDocumentRequests(wb: xlsx.WorkBook): IDocumentRequestItem[] {
+  const matched = findSheetByCandidates(wb, ["Document Request List"], /document\s*request/i);
+  if (!matched) return [];
+  const sheet = matched.sheet;
 
   const rawRows: Record<string, any>[] = xlsx.utils.sheet_to_json(sheet, {
     header: "A",
@@ -231,12 +261,12 @@ function parseDocumentRequests(workbookPath: string): IDocumentRequestItem[] {
 }
 
 /**
- * Parses Meeting Request List (25 governance meetings) from the Excel Workbook
+ * Parses Meeting Request List (26 governance meetings) from the Excel Workbook
  */
-function parseMeetingRequests(workbookPath: string): IMeetingRequestItem[] {
-  const wb = xlsx.readFile(workbookPath);
-  const sheet = wb.Sheets["Meeting Request List"];
-  if (!sheet) return [];
+function parseMeetingRequests(wb: xlsx.WorkBook): IMeetingRequestItem[] {
+  const matched = findSheetByCandidates(wb, ["Meeting Request List"], /meeting\s*request/i);
+  if (!matched) return [];
+  const sheet = matched.sheet;
 
   const rawRows: Record<string, any>[] = xlsx.utils.sheet_to_json(sheet, {
     header: "A",
@@ -253,7 +283,9 @@ function parseMeetingRequests(workbookPath: string): IMeetingRequestItem[] {
     items.push({
       meetingNumber: mtgNum,
       pillarName: String(row["B"] || "").trim(),
-      topic: String(row["C"] || "").trim(),
+      topic: String(row["C"] || "")
+        .replace(/\s*\r?\n\s*/g, " ")
+        .trim(),
       frameworkAlignment: String(row["D"] || "").trim(),
       agendaItems: String(row["E"] || "").trim(),
       leaderTitles: String(row["F"] || "").trim(),
@@ -749,21 +781,13 @@ function getLightAssessmentQuestions(): IQuestionControl[] {
 }
 
 /**
- * Main seeding execution
+ * Main seeding execution — parses the 2026 workbook & Light questionnaire
+ * and upserts both Published frameworks into MongoDB.
  */
 export async function seedFrameworks(): Promise<void> {
-  const mongoUri = process.env.MONGODB_URI;
-  if (!mongoUri) {
-    throw new Error("MONGODB_URI is not defined in environment variables.");
-  }
-
-  if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(mongoUri);
-    console.log("[Seed] Connected to MongoDB Atlas");
-  }
-
   // 1. Locate Workbook
   const possiblePaths = [
+    path.resolve(__dirname, "../../../1784783614262-GRAICE_Framework_Assessment_Workbook_2026.xlsx"),
     path.resolve(process.cwd(), "1784783614262-GRAICE_Framework_Assessment_Workbook_2026.xlsx"),
     path.resolve(process.cwd(), "../1784783614262-GRAICE_Framework_Assessment_Workbook_2026.xlsx"),
     path.resolve(process.cwd(), "backend/1784783614262-GRAICE_Framework_Assessment_Workbook_2026.xlsx"),
@@ -784,71 +808,106 @@ export async function seedFrameworks(): Promise<void> {
   }
 
   console.log(`[Seed] Ingesting Full Assessment from: ${workbookPath}`);
-  const fullQuestions = parseFullAssessmentControls(workbookPath);
-  const documentRequests = parseDocumentRequests(workbookPath);
-  const meetingRequests = parseMeetingRequests(workbookPath);
+  const wb = xlsx.readFile(workbookPath);
+  const fullQuestions = parseFullAssessmentControls(wb);
+  const documentRequests = parseDocumentRequests(wb);
+  const meetingRequests = parseMeetingRequests(wb);
   console.log(
     `[Seed] Successfully parsed ${fullQuestions.length} Full Assessment controls, ${documentRequests.length} Document Requests, and ${meetingRequests.length} Meeting Requests`
   );
 
-  // 2. Upsert Full Assessment Framework
+  // 2. Prepare & pre-validate Full Assessment Framework
   const fullVersion = "2026.1";
-  const fullFramework = await AssessmentFramework.findOneAndUpdate(
-    { version: fullVersion, assessmentType: "Full" },
-    {
-      version: fullVersion,
-      assessmentType: "Full",
-      status: "Published",
-      title: "GRAICE Responsible AI Comprehensive Assessment Framework (2026)",
-      description:
-        "Complete 65-control audit workbook across the 7 GRAICE Pillars with pre-mapped EU AI Act, NIST AI RMF, ISO 42001, and OECD AI regulatory controls, plus 73 Document Requests and 25 Audit Meetings.",
-      totalQuestions: fullQuestions.length,
-      pillars: PILLARS_CONFIG,
-      questions: fullQuestions,
-      documentRequests,
-      meetingRequests,
-      maturityThresholds: {
-        initialMax: 39,      // <= 39%
-        emergingMax: 69,     // 40% - 69%
-        establishedMax: 89,  // 70% - 89%
-        advancedMax: 100,    // > 89% (90% - 100%)
-      },
+  const fullPayload = {
+    version: fullVersion,
+    assessmentType: "Full" as const,
+    status: "Published" as const,
+    title: "GRAICE Responsible AI Comprehensive Assessment Framework (2026)",
+    description: `Complete ${fullQuestions.length}-control audit workbook across the 7 GRAICE Pillars with pre-mapped EU AI Act, NIST AI RMF, ISO 42001, and OECD AI regulatory controls, plus ${documentRequests.length} Document Requests and ${meetingRequests.length} Audit Meetings.`,
+    totalQuestions: fullQuestions.length,
+    pillars: PILLARS_CONFIG,
+    questions: fullQuestions,
+    documentRequests,
+    meetingRequests,
+    maturityThresholds: {
+      initialMax: 39,      // <= 39%
+      emergingMax: 69,     // 40% - 69%
+      establishedMax: 89,  // 70% - 89%
+      advancedMax: 100,    // > 89% (90% - 100%)
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  );
+  };
 
-  console.log(
-    `[Seed] ✅ Full Assessment Framework seeded successfully (ID: ${fullFramework._id}, Version: ${fullFramework.version}, Controls: ${fullFramework.questions.length}, Docs: ${fullFramework.documentRequests?.length || 0}, Meetings: ${fullFramework.meetingRequests?.length || 0})`
-  );
-
-  // 3. Upsert Light Assessment Framework
+  // 3. Prepare & pre-validate Light Assessment Framework
   const lightQuestions = getLightAssessmentQuestions();
   const lightVersion = "2026.1";
-  const lightFramework = await AssessmentFramework.findOneAndUpdate(
-    { version: lightVersion, assessmentType: "Light" },
-    {
-      version: lightVersion,
-      assessmentType: "Light",
-      status: "Published",
-      title: "GRAICE Responsible AI Quick Online Questionnaire (Light Assessment)",
-      description:
-        "Rapid 30-question self-assessment (~5 minutes) producing a score out of 120 and preliminary maturity rating across the 7 GRAICE Pillars.",
-      totalQuestions: lightQuestions.length,
-      pillars: PILLARS_CONFIG,
-      questions: lightQuestions,
-      maturityThresholds: {
-        initialMax: 30,     // 0 - 30
-        emergingMax: 60,    // 31 - 60
-        establishedMax: 90, // 61 - 90
-        advancedMax: 120,   // 91 - 120
-      },
+  const lightPayload = {
+    version: lightVersion,
+    assessmentType: "Light" as const,
+    status: "Published" as const,
+    title: "GRAICE Responsible AI Quick Online Questionnaire (Light Assessment)",
+    description: `Rapid ${lightQuestions.length}-question self-assessment (~5 minutes) producing a score out of 120 and preliminary maturity rating across the 7 GRAICE Pillars.`,
+    totalQuestions: lightQuestions.length,
+    pillars: PILLARS_CONFIG,
+    questions: lightQuestions,
+    maturityThresholds: {
+      initialMax: 30,     // 0 - 30
+      emergingMax: 60,    // 31 - 60
+      establishedMax: 90, // 61 - 90
+      advancedMax: 120,   // 91 - 120
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  );
+  };
 
-  console.log(
-    `[Seed] ✅ Light Assessment Framework seeded successfully (ID: ${lightFramework._id}, Version: ${lightFramework.version}, Questions: ${lightFramework.questions.length})`
-  );
+  const fullValidationErr = new AssessmentFramework(fullPayload).validateSync();
+  if (fullValidationErr) {
+    throw new Error(`Full Assessment schema validation failed: ${fullValidationErr.message}`);
+  }
+  const lightValidationErr = new AssessmentFramework(lightPayload).validateSync();
+  if (lightValidationErr) {
+    throw new Error(`Light Assessment schema validation failed: ${lightValidationErr.message}`);
+  }
+
+  // 4. Connect to MongoDB
+  const mongoUri = process.env.MONGODB_URI;
+  if (!mongoUri) {
+    throw new Error("MONGODB_URI is not defined in environment variables.");
+  }
+
+  const openedConnection = mongoose.connection.readyState === 0;
+  if (openedConnection) {
+    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 });
+    console.log(
+      `[Seed] Connected to MongoDB (${mongoose.connection.host} / db: ${mongoose.connection.name})`
+    );
+  }
+
+  try {
+    // 5. Upsert Full Assessment Framework
+    const fullFramework = await AssessmentFramework.findOneAndUpdate(
+      { version: fullVersion, assessmentType: "Full" },
+      { $set: fullPayload },
+      { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
+    );
+
+    console.log(
+      `[Seed] ✅ Full Assessment Framework seeded successfully (ID: ${fullFramework._id}, Version: ${fullFramework.version}, Controls: ${fullFramework.questions.length}, Docs: ${fullFramework.documentRequests?.length || 0}, Meetings: ${fullFramework.meetingRequests?.length || 0})`
+    );
+
+    // 6. Upsert Light Assessment Framework
+    const lightFramework = await AssessmentFramework.findOneAndUpdate(
+      { version: lightVersion, assessmentType: "Light" },
+      { $set: lightPayload },
+      { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
+    );
+
+    console.log(
+      `[Seed] ✅ Light Assessment Framework seeded successfully (ID: ${lightFramework._id}, Version: ${lightFramework.version}, Questions: ${lightFramework.questions.length})`
+    );
+  } finally {
+    if (openedConnection && mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect();
+      console.log("[Seed] Disconnected from MongoDB.");
+    }
+  }
 }
 
 // Direct CLI execution
