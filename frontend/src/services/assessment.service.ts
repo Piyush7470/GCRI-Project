@@ -1,4 +1,4 @@
-import { apiClient } from "./apiClient";
+import { apiClient, apiUrl } from "./apiClient";
 import {
   AssessmentSession,
   AssessmentType,
@@ -140,8 +140,8 @@ export const assessmentService = {
     apiClient.post<{ message: string }>(`/assessments/${id}/notifications/completion`),
 
   getReportDownloadUrl: (id: string) =>
-    `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1"}/assessments/${id}/report`,
+    apiUrl(`/assessments/${id}/report`),
 
   getExportDownloadUrl: (id: string) =>
-    `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1"}/assessments/${id}/export`,
+    apiUrl(`/assessments/${id}/export`),
 };

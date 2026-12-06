@@ -13,6 +13,16 @@ const nextConfig: NextConfig = {
         hostname: "res.cloudinary.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "graiceaudit-production-storage.s3.us-west-1.amazonaws.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "s3.us-west-1.amazonaws.com",
+        pathname: "/**",
+      },
     ],
   },
   async redirects() {

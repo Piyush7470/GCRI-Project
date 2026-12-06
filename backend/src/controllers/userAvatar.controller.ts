@@ -5,14 +5,22 @@ import { sendSuccess, sendError } from "../utils/response.js";
 import { validateAndNormalizeImage } from "../utils/imageValidation.js";
 import {
   uploadImageBuffer,
-  deleteCloudinaryAsset,
-  CloudinaryNotConfiguredError,
-} from "../services/cloudinary.service.js";
+  deleteStoredImage,
+  signStoredImage,
+  ImageStorageNotConfiguredError,
+} from "../services/imageStorage.service.js";
+import { StorageUnavailableError } from "../services/s3.service.js";
 
 function mapImageError(err: unknown, res: Response) {
   const e = err as { code?: string; message?: string };
-  if (err instanceof CloudinaryNotConfiguredError || e.code === "CLOUDINARY_NOT_CONFIGURED") {
-    return sendError(res, e.message || "Cloudinary is not configured", 503, "CLOUDINARY_NOT_CONFIGURED");
+  if (
+    err instanceof ImageStorageNotConfiguredError ||
+    err instanceof StorageUnavailableError ||
+    e.code === "STORAGE_NOT_CONFIGURED" ||
+    e.code === "S3_UNAVAILABLE" ||
+    e.code === "CLOUDINARY_NOT_CONFIGURED"
+  ) {
+    return sendError(res, e.message || "Image storage is not configured", 503, e.code || "STORAGE_NOT_CONFIGURED");
   }
   if (
     e.code === "EMPTY_IMAGE" ||
@@ -104,7 +112,6 @@ async function replaceUserAvatar(
       {
         $set: {
           avatar: {
-            url: uploaded.url,
             publicId: uploaded.publicId,
           },
         },
@@ -114,7 +121,7 @@ async function replaceUserAvatar(
 
     if (!updated) {
       try {
-        await deleteCloudinaryAsset(uploaded.publicId);
+        await deleteStoredImage(uploaded.publicId);
       } catch {
         /* best-effort */
       }
@@ -131,7 +138,7 @@ async function replaceUserAvatar(
 
     if (previousPublicId && previousPublicId !== uploaded.publicId) {
       try {
-        await deleteCloudinaryAsset(previousPublicId);
+        await deleteStoredImage(previousPublicId);
       } catch (cleanupErr) {
         console.warn(
           `[cloudinary] Failed to delete previous avatar publicId=${previousPublicId}:`,
@@ -147,7 +154,7 @@ async function replaceUserAvatar(
       entity: "User",
       entityId: user._id.toString(),
       before: previousPublicId ? { avatar: { url: previousUrl, publicId: previousPublicId } } : { avatar: null },
-      after: { avatar: { url: uploaded.url, publicId: uploaded.publicId } },
+      after: { avatar: { publicId: uploaded.publicId } },
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
     });
@@ -161,13 +168,13 @@ async function replaceUserAvatar(
         _id: updated._id,
         name: updated.name,
         email: updated.email,
-        avatar: updated.avatar,
+        avatar: await signStoredImage(updated.avatar),
       },
     });
   } catch (err) {
     if (newlyUploadedPublicId) {
       try {
-        await deleteCloudinaryAsset(newlyUploadedPublicId);
+        await deleteStoredImage(newlyUploadedPublicId);
       } catch {
         /* best-effort */
       }
@@ -210,7 +217,7 @@ async function removeUserAvatar(
 
     if (previousPublicId) {
       try {
-        await deleteCloudinaryAsset(previousPublicId);
+        await deleteStoredImage(previousPublicId);
       } catch (cleanupErr) {
         console.warn(
           `[cloudinary] Failed to delete avatar publicId=${previousPublicId}:`,

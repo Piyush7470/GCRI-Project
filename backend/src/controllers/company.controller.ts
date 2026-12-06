@@ -6,6 +6,7 @@ import { User } from "../models/User.js";
 import { AuditLog } from "../models/AuditLog.js";
 import { AssessmentSession } from "../models/AssessmentSession.js";
 import { sendSuccess, sendError } from "../utils/response.js";
+import { signStoredImage } from "../services/imageStorage.service.js";
 import { verifyDomainLegitimacy } from "../services/verification.service.js";
 import { NotificationService } from "../services/notification.service.js";
 import { scopeQueryByCompany, isAuditorAssignedToOrg } from "../middlewares/companyScope.js";
@@ -277,13 +278,14 @@ export async function getCompanies(req: Request, res: Response, next: NextFuncti
       if (u.companyId) userMap.set(u.companyId.toString(), u);
     });
 
-    const enriched = companies.map((c) => {
+    const enriched = await Promise.all(companies.map(async (c) => {
       const obj = c.toObject();
       return {
         ...obj,
+        logo: await signStoredImage(obj.logo),
         clientUser: userMap.get(c._id.toString()) || null,
       };
-    });
+    }));
 
     const totalPages = Math.ceil(total / limit);
 
@@ -313,8 +315,10 @@ export async function getCompanyById(req: Request, res: Response, next: NextFunc
     const clientUser = await User.findOne({ companyId: id })
       .select("-passwordHash -mfa.secret -mfa.tempSecret -mfa.recoveryCodes");
 
+    const companyObject = company.toObject();
     return sendSuccess(res, {
-      ...company.toObject(),
+      ...companyObject,
+      logo: await signStoredImage(companyObject.logo),
       clientUser: clientUser || null,
     });
   } catch (err) {
@@ -376,7 +380,11 @@ export async function updateCompany(req: Request, res: Response, next: NextFunct
       userAgent: req.headers["user-agent"],
     });
 
-    return sendSuccess(res, company);
+    const updatedObject = company.toObject();
+    return sendSuccess(res, {
+      ...updatedObject,
+      logo: await signStoredImage(updatedObject.logo),
+    });
   } catch (err) {
     next(err);
   }

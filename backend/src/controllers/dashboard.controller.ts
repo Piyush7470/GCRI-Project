@@ -7,6 +7,7 @@ import { AuditLog } from "../models/AuditLog.js";
 import { TenantMembership } from "../models/TenantMembership.js";
 import { AssessmentFramework } from "../models/AssessmentFramework.js";
 import { sendSuccess, sendError } from "../utils/response.js";
+import { signStoredImage } from "../services/imageStorage.service.js";
 import { getAssignedOrganizationIds } from "../middlewares/companyScope.js";
 import {
   AnalyticsRange,
@@ -311,17 +312,17 @@ export async function getAdminScopeOrganizations(req: Request, res: Response, ne
       Company.countDocuments(filter),
     ]);
 
-    const payload = companies.map((c) => ({
-      _id: String(c._id),
-      name: c.name,
-      domain: c.domain,
-      industry: c.industry,
-      status: c.status,
-      activePlan: c.activePlan || "Bronze",
-      logoUrl:
-        c.logo && typeof c.logo === "object" && "url" in c.logo
-          ? String((c.logo as { url?: string }).url || "")
-          : null,
+    const payload = await Promise.all(companies.map(async (c) => {
+      const signed = await signStoredImage(c.logo as { url?: string; publicId?: string } | null);
+      return {
+        _id: String(c._id),
+        name: c.name,
+        domain: c.domain,
+        industry: c.industry,
+        status: c.status,
+        activePlan: c.activePlan || "Bronze",
+        logoUrl: signed?.url || null,
+      };
     }));
 
     const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -838,7 +839,7 @@ export async function getAuditorOrganizations(req: Request, res: Response, next:
           status: c.status,
           activePlan: c.activePlan || "Bronze",
           size: c.size || "100-500 employees",
-          logo: c.logo?.url ? { url: c.logo.url, publicId: c.logo.publicId } : null,
+          logo: await signStoredImage(c.logo),
           assessmentsSummary: {
             total,
             inProgress,

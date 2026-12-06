@@ -2,7 +2,22 @@ import { storage } from "@/lib/storage";
 import { beginApiRequest, endApiRequest } from "@/lib/apiLoadingStore";
 import { ApiResponse } from "@/types/api.types";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+/**
+ * NEXT_PUBLIC_API_URL may be the origin (https://api.graiceaudit.ai) or already include /api/v1.
+ * Paths passed to apiRequest stay relative (/auth/login). /api/v1 is added once.
+ */
+export function resolveApiBase(): string {
+  const raw = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5090").trim().replace(/\/$/, "");
+  return raw.endsWith("/api/v1") ? raw : `${raw}/api/v1`;
+}
+
+export function apiUrl(endpoint: string): string {
+  let path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  if (path === "/api/v1") path = "/";
+  if (path.startsWith("/api/v1/")) path = path.slice("/api/v1".length);
+  return `${resolveApiBase()}${path}`;
+}
+
 /** Default client timeout — login / cold API hosts may exceed 30s. */
 const REQUEST_TIMEOUT_MS =
   Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS) > 0
@@ -23,7 +38,7 @@ export async function apiRequest<T = any>(
   const { params, headers, body: rawBody, timeoutMs, ...customConfig } = options;
   const effectiveTimeoutMs = timeoutMs ?? REQUEST_TIMEOUT_MS;
 
-  let url = `${BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  let url = apiUrl(endpoint);
   if (params) {
     const searchParams = new URLSearchParams();
     Object.entries(params).forEach(([key, val]) => {

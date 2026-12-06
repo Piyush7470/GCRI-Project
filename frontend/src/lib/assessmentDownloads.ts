@@ -1,7 +1,6 @@
 import { storage } from "@/lib/storage";
 import { getApiErrorMessage } from "@/lib/authUser";
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001/api/v1";
+import { apiUrl } from "@/services/apiClient";
 
 function parseFilename(contentDisposition: string | null, fallback: string): string {
   if (!contentDisposition) return fallback;
@@ -20,7 +19,7 @@ export async function downloadAssessmentFile(
   fallbackFilename: string
 ): Promise<void> {
   const token = storage.getToken();
-  const url = `${BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+  const url = apiUrl(endpoint);
 
   const response = await fetch(url, {
     method: "GET",

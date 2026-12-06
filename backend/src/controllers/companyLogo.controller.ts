@@ -5,14 +5,22 @@ import { sendSuccess, sendError } from "../utils/response.js";
 import { validateAndNormalizeImage } from "../utils/imageValidation.js";
 import {
   uploadImageBuffer,
-  deleteCloudinaryAsset,
-  CloudinaryNotConfiguredError,
-} from "../services/cloudinary.service.js";
+  deleteStoredImage,
+  signStoredImage,
+  ImageStorageNotConfiguredError,
+} from "../services/imageStorage.service.js";
+import { StorageUnavailableError } from "../services/s3.service.js";
 
 function mapImageError(err: unknown, res: Response) {
   const e = err as { code?: string; message?: string; http_code?: number };
-  if (err instanceof CloudinaryNotConfiguredError || e.code === "CLOUDINARY_NOT_CONFIGURED") {
-    return sendError(res, e.message || "Cloudinary is not configured", 503, "CLOUDINARY_NOT_CONFIGURED");
+  if (
+    err instanceof ImageStorageNotConfiguredError ||
+    err instanceof StorageUnavailableError ||
+    e.code === "STORAGE_NOT_CONFIGURED" ||
+    e.code === "S3_UNAVAILABLE" ||
+    e.code === "CLOUDINARY_NOT_CONFIGURED"
+  ) {
+    return sendError(res, e.message || "Image storage is not configured", 503, e.code || "STORAGE_NOT_CONFIGURED");
   }
   if (
     e.code === "EMPTY_IMAGE" ||
@@ -74,7 +82,6 @@ export async function uploadCompanyLogo(req: Request, res: Response, next: NextF
       {
         $set: {
           logo: {
-            url: uploaded.url,
             publicId: uploaded.publicId,
           },
         },
@@ -85,7 +92,7 @@ export async function uploadCompanyLogo(req: Request, res: Response, next: NextF
     if (!updated) {
       // Concurrent replacement race — keep existing DB image; cleanup the orphan we just uploaded
       try {
-        await deleteCloudinaryAsset(uploaded.publicId);
+        await deleteStoredImage(uploaded.publicId);
       } catch {
         /* best-effort */
       }
@@ -102,10 +109,10 @@ export async function uploadCompanyLogo(req: Request, res: Response, next: NextF
 
     if (previousPublicId && previousPublicId !== uploaded.publicId) {
       try {
-        await deleteCloudinaryAsset(previousPublicId);
+        await deleteStoredImage(previousPublicId);
       } catch (cleanupErr) {
         console.warn(
-          `[cloudinary] Failed to delete previous org logo publicId=${previousPublicId}:`,
+          `[storage] Failed to delete previous org logo key=${previousPublicId}:`,
           (cleanupErr as Error)?.message || cleanupErr
         );
       }
@@ -118,7 +125,7 @@ export async function uploadCompanyLogo(req: Request, res: Response, next: NextF
       entity: "Company",
       entityId: company._id.toString(),
       before: previousPublicId ? { logo: { url: previousUrl, publicId: previousPublicId } } : { logo: null },
-      after: { logo: { url: uploaded.url, publicId: uploaded.publicId } },
+      after: { logo: { publicId: uploaded.publicId } },
       ipAddress: req.ip,
       userAgent: req.headers["user-agent"],
     });
@@ -131,13 +138,13 @@ export async function uploadCompanyLogo(req: Request, res: Response, next: NextF
       company: {
         _id: updated._id,
         name: updated.name,
-        logo: updated.logo,
+        logo: await signStoredImage(updated.logo),
       },
     });
   } catch (err) {
     if (newlyUploadedPublicId) {
       try {
-        await deleteCloudinaryAsset(newlyUploadedPublicId);
+        await deleteStoredImage(newlyUploadedPublicId);
       } catch {
         /* best-effort orphan cleanup */
       }
@@ -176,7 +183,7 @@ export async function deleteCompanyLogo(req: Request, res: Response, next: NextF
 
     if (previousPublicId) {
       try {
-        await deleteCloudinaryAsset(previousPublicId);
+        await deleteStoredImage(previousPublicId);
       } catch (cleanupErr) {
         console.warn(
           `[cloudinary] Failed to delete org logo publicId=${previousPublicId}:`,

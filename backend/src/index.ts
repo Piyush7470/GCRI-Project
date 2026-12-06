@@ -7,17 +7,23 @@ import morgan from "morgan";
 import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import { ensureCloudinaryConfigured } from "./config/cloudinary.js";
+import { isS3Required, s3Service } from "./services/s3.service.js";
 import v1Routes from "./routes/index.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { apiLimiter } from "./middlewares/rateLimiter.js";
 import { emailService } from "./services/email.service.js";
 
-// Configure Cloudinary when credentials exist; never block startup if missing
-const cloudinaryStatus = ensureCloudinaryConfigured();
-if (!cloudinaryStatus.configured) {
-  console.warn(
-    "[cloudinary] credentials not set — image upload endpoints will return CLOUDINARY_NOT_CONFIGURED until CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET are provided"
-  );
+// Legacy Cloudinary env is still sanitized so a bad CLOUDINARY_URL cannot crash boot.
+// New logo and avatar uploads use S3. Existing Cloudinary URLs keep working until migrated.
+ensureCloudinaryConfigured();
+if (isS3Required()) {
+  void s3Service.checkBucket().then((status) => {
+    if (!status.ok) {
+      console.error(
+        `[S3Service] STORAGE_DRIVER=s3 but bucket "${status.bucket || "(unset)"}" is not reachable. Uploads will fail closed. ${status.error || ""}`.trim()
+      );
+    }
+  });
 }
 
 if (!emailService.isReady()) {

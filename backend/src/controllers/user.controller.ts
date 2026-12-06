@@ -16,6 +16,7 @@ import {
 } from "../middlewares/auth.js";
 import { assertCompanyAllowsUserAssignment } from "../services/companyUserPolicy.service.js";
 import { isPasswordAcceptable } from "../utils/passwordStrength.js";
+import { signStoredImage } from "../services/imageStorage.service.js";
 
 /**
  * Get profile of currently authenticated user
@@ -45,6 +46,13 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
       recoveryCodesRemaining,
     };
     data.mfaEnabled = Boolean(user.mfa?.enabled);
+    data.avatar = await signStoredImage(
+      data.avatar as { url?: string; publicId?: string } | null | undefined
+    );
+    const company = data.companyId as { logo?: { url?: string; publicId?: string } } | undefined;
+    if (company && typeof company === "object" && company.logo) {
+      company.logo = await signStoredImage(company.logo);
+    }
 
     return sendSuccess(res, data);
   } catch (err) {

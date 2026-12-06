@@ -9,6 +9,7 @@ import { AuditLog } from "../models/AuditLog.js";
 import { sendSuccess, sendError } from "../utils/response.js";
 import { ScoringService } from "../services/scoring.service.js";
 import { s3Service } from "../services/s3.service.js";
+import { isExpiringUrl } from "../services/imageStorage.service.js";
 import { ReportService } from "../services/report.service.js";
 import { ExportService } from "../services/export.service.js";
 import { isAuditorAssignedToOrg } from "../middlewares/companyScope.js";
@@ -218,8 +219,21 @@ export async function getAssessmentById(req: Request, res: Response, next: NextF
       assessmentType: session.assessmentType,
     });
 
+    const sessionObject = session.toObject();
+    sessionObject.answers = await Promise.all(
+      (sessionObject.answers || []).map(async (answer) => {
+        if (!answer.s3Key || !s3Service.isManagedObjectKey(answer.s3Key) || !s3Service.isConfigured()) {
+          return answer;
+        }
+        return {
+          ...answer,
+          evidenceAttachmentUrl: await s3Service.getPresignedDownloadUrl(answer.s3Key, 900),
+        };
+      })
+    );
+
     return sendSuccess(res, {
-      session,
+      session: sessionObject,
       framework: framework
         ? {
             title: framework.title,
@@ -601,7 +615,15 @@ export async function saveAnswers(req: Request, res: Response, next: NextFunctio
         scoreValue: resolvedScoreValue,
         workPaperReference: newAns.workPaperReference ?? current?.workPaperReference,
         evidenceNotes: newAns.evidenceNotes ?? current?.evidenceNotes,
-        evidenceAttachmentUrl: newAns.evidenceAttachmentUrl ?? current?.evidenceAttachmentUrl,
+        evidenceAttachmentUrl: (() => {
+          const key = newAns.s3Key ?? current?.s3Key;
+          if (key && s3Service.isManagedObjectKey(key)) return undefined;
+          const incoming = newAns.evidenceAttachmentUrl;
+          if (isExpiringUrl(incoming)) {
+            return isExpiringUrl(current?.evidenceAttachmentUrl) ? undefined : current?.evidenceAttachmentUrl;
+          }
+          return incoming ?? current?.evidenceAttachmentUrl;
+        })(),
         s3Key: newAns.s3Key ?? current?.s3Key,
         testedByUserId: actorId ? new Types.ObjectId(actorId) : undefined,
         answeredAt: new Date(),
@@ -999,8 +1021,9 @@ export async function uploadEvidenceDirect(req: Request, res: Response, next: Ne
     // Automatically link to answer in session
     const answer = session.answers.find((a) => a.questionId === questionId);
     if (answer) {
-      answer.evidenceAttachmentUrl = uploadResult.fileUrl;
       answer.s3Key = uploadResult.s3Key;
+      answer.evidenceAttachmentUrl =
+        uploadResult.storageType === "local" ? uploadResult.fileUrl : undefined;
       await session.save();
     }
 
@@ -1358,7 +1381,7 @@ export async function getAssessmentFindings(req: Request, res: Response, next: N
     const gaps = ScoringService.extractGaps(session, framework);
     const companyName = (session.companyId as any)?.name || "Organization";
 
-    const findings = gaps.map((g, idx) => ({
+    const findings = await Promise.all(gaps.map(async (g, idx) => ({
       findingId: `FND-${new Date().getFullYear()}-${String(idx + 1).padStart(3, "0")}`,
       title: g.controlDescription || g.questionText.slice(0, 60),
       pillarId: g.pillarId,
@@ -1368,11 +1391,17 @@ export async function getAssessmentFindings(req: Request, res: Response, next: N
       severity: g.scoreValue === 0 ? "High" : "Medium",
       status: "Open",
       organizationName: companyName,
-      evidenceAttachmentUrl: session.answers.find((a) => a.questionId === g.questionId)?.evidenceAttachmentUrl,
+      evidenceAttachmentUrl: await (async () => {
+        const answer = session.answers.find((a) => a.questionId === g.questionId);
+        if (answer?.s3Key && s3Service.isManagedObjectKey(answer.s3Key) && s3Service.isConfigured()) {
+          return s3Service.getPresignedDownloadUrl(answer.s3Key, 900);
+        }
+        return answer?.evidenceAttachmentUrl;
+      })(),
       evidenceNotes: g.evidenceNotes,
       regulatoryAlignments: g.regulatoryAlignments,
       recommendedAction: `Establish formal governance documentation and review mechanisms for ${g.questionId}.`,
-    }));
+    })));
 
     return sendSuccess(res, {
       assessmentId: session._id,

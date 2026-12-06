@@ -1,4 +1,11 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  DeleteObjectCommand,
+  HeadBucketCommand,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import fs from "fs";
 import path from "path";
@@ -11,6 +18,20 @@ export interface PresignedUrlResult {
   fileUrl: string;
   storageType: "s3" | "local";
   expiresInSeconds: number;
+}
+
+export class StorageUnavailableError extends Error {
+  code = "S3_UNAVAILABLE";
+  constructor(message: string) {
+    super(message);
+    this.name = "StorageUnavailableError";
+  }
+}
+
+/** True when production has explicitly selected S3 and must not write to local disk. */
+export function isS3Required(): boolean {
+  const driver = (process.env.STORAGE_DRIVER || "").trim().toLowerCase();
+  return driver === "s3";
 }
 
 function publicApiBase(): string {
@@ -36,7 +57,7 @@ class S3StorageService {
   private localUploadsDir: string;
 
   constructor() {
-    this.region = process.env.AWS_REGION || "us-east-1";
+    this.region = process.env.AWS_REGION || "us-west-1";
     this.bucketName = process.env.AWS_S3_BUCKET_NAME || "";
     this.localUploadsDir = process.env.UPLOADS_DIR || path.resolve(process.cwd(), "uploads");
 
@@ -56,8 +77,12 @@ class S3StorageService {
           accessKeyId && secretAccessKey ? "access keys" : "default credential chain"
         }`
       );
+    } else if (isS3Required()) {
+      console.error(
+        "[S3Service] STORAGE_DRIVER=s3 but AWS_S3_BUCKET_NAME is missing. Uploads will fail instead of using local disk."
+      );
     } else {
-        console.warn(
+      console.warn(
         "[S3Service] AWS_S3_BUCKET_NAME is not set. Evidence files will use local filesystem storage."
       );
       console.warn(`[S3Service] Local upload directory: ${this.localUploadsDir}`);
@@ -80,6 +105,98 @@ class S3StorageService {
 
   public getUploadsDir(): string {
     return this.localUploadsDir;
+  }
+
+  public isConfigured(): boolean {
+    return this.isS3Configured && Boolean(this.s3Client);
+  }
+
+  public getBucketName(): string {
+    return this.bucketName;
+  }
+
+  public getRegion(): string {
+    return this.region;
+  }
+
+  /**
+   * When S3 is explicitly selected, refuse local writes. Otherwise use S3 if a bucket is configured.
+   */
+  private assertWritableTarget(): "s3" | "local" {
+    if (isS3Required()) {
+      if (!this.isS3Configured || !this.s3Client) {
+        throw new StorageUnavailableError(
+          "S3 storage is selected (STORAGE_DRIVER=s3) but the bucket client is not available. Local fallback is disabled."
+        );
+      }
+      return "s3";
+    }
+    return this.isS3Configured && this.s3Client ? "s3" : "local";
+  }
+
+  public async checkBucket(): Promise<{ ok: boolean; bucket: string; region: string; error?: string }> {
+    if (!this.isS3Configured || !this.s3Client) {
+      return { ok: false, bucket: this.bucketName, region: this.region, error: "S3 client is not configured" };
+    }
+    try {
+      await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucketName }));
+      return { ok: true, bucket: this.bucketName, region: this.region };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "HeadBucket failed";
+      if (isS3Required()) {
+        console.error(`[S3Service] HeadBucket failed for ${this.bucketName}: ${message}`);
+      }
+      return { ok: false, bucket: this.bucketName, region: this.region, error: message };
+    }
+  }
+
+  public async putObject(key: string, body: Buffer, contentType: string): Promise<void> {
+    if (this.assertWritableTarget() !== "s3" || !this.s3Client) {
+      throw new StorageUnavailableError("putObject requires S3");
+    }
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        ServerSideEncryption: "AES256",
+      })
+    );
+  }
+
+  public async headObject(key: string): Promise<{ contentLength: number; contentType?: string; etag?: string }> {
+    if (!this.s3Client || !this.isS3Configured) {
+      throw new StorageUnavailableError("S3 is not configured");
+    }
+    const res = await this.s3Client.send(new HeadObjectCommand({ Bucket: this.bucketName, Key: key }));
+    return {
+      contentLength: Number(res.ContentLength || 0),
+      contentType: res.ContentType,
+      etag: res.ETag,
+    };
+  }
+
+  public async deleteObject(key: string): Promise<void> {
+    if (!this.s3Client || !this.isS3Configured) return;
+    if (!key.startsWith("images/") && !key.startsWith("evidence/") && !key.startsWith("reports/")) {
+      return;
+    }
+    await this.s3Client.send(new DeleteObjectCommand({ Bucket: this.bucketName, Key: key }));
+  }
+
+  /** Short-lived GET URL. Callers must authorize before invoking this. */
+  public async getPresignedDownloadUrl(key: string, expiresIn = 900): Promise<string> {
+    if (!this.s3Client || !this.isS3Configured) {
+      throw new StorageUnavailableError("Cannot sign a download because S3 is not configured");
+    }
+    const command = new GetObjectCommand({ Bucket: this.bucketName, Key: key });
+    return getSignedUrl(this.s3Client, command, { expiresIn });
+  }
+
+  public isManagedObjectKey(value?: string | null): boolean {
+    if (!value) return false;
+    return value.startsWith("images/") || value.startsWith("evidence/") || value.startsWith("reports/");
   }
 
   /**
@@ -105,7 +222,7 @@ class S3StorageService {
   ): Promise<PresignedUrlResult> {
     const s3Key = this.generateKey(companyId, assessmentId, questionId, fileName);
 
-    if (this.isS3Configured && this.s3Client) {
+    if (this.assertWritableTarget() === "s3" && this.s3Client) {
       const command = new PutObjectCommand({
         Bucket: this.bucketName,
         Key: s3Key,
@@ -114,7 +231,8 @@ class S3StorageService {
       });
 
       const uploadUrl = await getSignedUrl(this.s3Client, command, { expiresIn });
-      const fileUrl = `https://${this.bucketName}.s3.${this.region}.amazonaws.com/${s3Key}`;
+      // Preview only. Callers persist s3Key, never this URL.
+      const fileUrl = await this.getPresignedDownloadUrl(s3Key, expiresIn);
 
       return {
         uploadUrl,
@@ -152,17 +270,9 @@ class S3StorageService {
   ): Promise<DirectUploadResult> {
     const s3Key = this.generateKey(companyId, assessmentId, questionId, originalName);
 
-    if (this.isS3Configured && this.s3Client) {
-      const command = new PutObjectCommand({
-        Bucket: this.bucketName,
-        Key: s3Key,
-        Body: buffer,
-        ContentType: mimeType,
-        ServerSideEncryption: "AES256",
-      });
-
-      await this.s3Client.send(command);
-      const fileUrl = `https://${this.bucketName}.s3.${this.region}.amazonaws.com/${s3Key}`;
+    if (this.assertWritableTarget() === "s3" && this.s3Client) {
+      await this.putObject(s3Key, buffer, mimeType);
+      const fileUrl = await this.getPresignedDownloadUrl(s3Key, 900);
 
       return {
         fileUrl,

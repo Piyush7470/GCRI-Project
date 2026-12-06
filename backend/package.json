@@ -21,7 +21,9 @@
     "seed:client-accounts": "tsx src/scripts/seedClientDemoAccounts.ts",
     "seed:admin": "tsx src/scripts/createAdmin.ts",
     "test:scoring": "tsx scratch/test_assessment_scoring_fixes.ts",
-    "test:rbac-org-model": "tsx src/scripts/testRbacOrganizationalModel.ts"
+    "test:rbac-org-model": "tsx src/scripts/testRbacOrganizationalModel.ts",
+    "migrate:s3:dry-run": "tsx src/scripts/migrateCloudinaryToS3.ts --dry-run",
+    "migrate:s3": "tsx src/scripts/migrateCloudinaryToS3.ts --apply"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1146.0",
